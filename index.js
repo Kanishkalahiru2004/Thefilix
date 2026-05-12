@@ -1,11 +1,21 @@
-const app = require('../server.js');
-const { connectDB, initializeDatabase } = require('../database.js');
+const app = require('../server');
+const { connectDB, initializeDatabase } = require('../database');
+
+let dbReady;
 
 module.exports = async (req, res) => {
-    // Ensure the database connection is resolved before handing off to Express
-    await connectDB();
-    await initializeDatabase();
-    
-    // Hand the request to Express
+  try {
+    if (!dbReady) {
+      dbReady = connectDB().then(async () => {
+        await initializeDatabase();
+      });
+    }
+
+    await dbReady;
     return app(req, res);
+  } catch (error) {
+    console.error('Serverless startup error:', error);
+    return res.status(500).json({ error: 'Server startup failed' });
+  }
 };
+
